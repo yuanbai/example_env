@@ -1,0 +1,13 @@
+load("//tools/bazelbuild:rules_buildifier.bzl", "buildifier")
+
+buildifier(
+    name = "format",
+    exclude_patterns = [
+        "./.git/*",
+        "./.bazelbsp/*",
+        "./bazel-*",
+        "./MODULE.bazel.lock",
+    ],
+    lint_mode = "warn",
+    mode = "diff",
+)

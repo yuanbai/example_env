@@ -1,0 +1,12 @@
+load("//tools/bazelbuild:rules_proto.bzl", "proto_library")
+
+proto_library(
+    name = "greeting_proto",
+    srcs = ["greeting.proto"],
+    gen_go = True,
+    gen_java = True,
+    go_deps = ["//protobuf/dev/blancos/playground/helloworld/common/proto:common_proto_go"],
+    go_importpath = "blancos.dev/env/gen/go/playground/helloworld/greetingpb",
+    visibility = ["//visibility:public"],
+    deps = ["//protobuf/dev/blancos/playground/helloworld/common/proto:delivery_proto"],
+)

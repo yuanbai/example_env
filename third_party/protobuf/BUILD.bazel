@@ -1,0 +1,5 @@
+alias(
+    name = "timestamp_proto",
+    actual = "@protobuf//:timestamp_proto",
+    visibility = ["//visibility:public"],
+)

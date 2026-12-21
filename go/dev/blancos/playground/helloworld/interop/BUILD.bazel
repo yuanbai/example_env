@@ -1,0 +1,13 @@
+load("//tools/bazelbuild:rules_go.bzl", "go_binary")
+
+go_binary(
+    name = "reply_main",
+    testonly = True,
+    srcs = ["main.go"],
+    visibility = ["//javatests/dev/blancos/playground/helloworld:__pkg__"],
+    deps = [
+        "//go/dev/blancos/playground/helloworld",
+        "//protobuf/dev/blancos/playground/helloworld/core/proto:greeting_proto_go",
+        "//third_party/go:protobuf",
+    ],
+)

@@ -1,0 +1,8 @@
+load("//tools/bazelbuild:rules_java.bzl", "java_library")
+
+# Export the same runtime that java_proto_library uses.
+java_library(
+    name = "protobuf",
+    visibility = ["//visibility:public"],
+    exports = ["@protobuf//:protobuf_java"],
+)

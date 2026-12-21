@@ -1,0 +1,16 @@
+load("//tools/bazelbuild:rules_java.bzl", "java_test")
+
+java_test(
+    name = "greeting_interop_test",
+    size = "small",
+    srcs = ["GreetingInteropTest.java"],
+    args = ["$(rootpath //go/dev/blancos/playground/helloworld/interop:reply_main)"],
+    data = ["//go/dev/blancos/playground/helloworld/interop:reply_main"],
+    main_class = "dev.blancos.playground.helloworld.GreetingInteropTest",
+    use_testrunner = False,
+    deps = [
+        "//java/dev/blancos/playground/helloworld",
+        "//protobuf/dev/blancos/playground/helloworld/core/proto:greeting_proto_java",
+        "//third_party/java:protobuf",
+    ],
+)

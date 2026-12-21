@@ -1,0 +1,11 @@
+alias(
+    name = "protobuf",
+    actual = "@org_golang_google_protobuf//proto",
+    visibility = ["//visibility:public"],
+)
+
+alias(
+    name = "timestamppb",
+    actual = "@org_golang_google_protobuf//types/known/timestamppb",
+    visibility = ["//visibility:public"],
+)

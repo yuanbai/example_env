@@ -1,0 +1,24 @@
+load("//tools/bazelbuild:rules_go.bzl", "go_library", "go_test")
+
+go_library(
+    name = "helloworld",
+    srcs = ["greetings.go"],
+    importpath = "blancos.dev/env/go/dev/blancos/playground/helloworld",
+    visibility = [":__subpackages__"],
+    deps = [
+        "//protobuf/dev/blancos/playground/helloworld/common/proto:common_proto_go",
+        "//protobuf/dev/blancos/playground/helloworld/core/proto:greeting_proto_go",
+        "//third_party/go:timestamppb",
+    ],
+)
+
+go_test(
+    name = "helloworld_test",
+    size = "small",
+    srcs = ["greetings_test.go"],
+    embed = [":helloworld"],
+    deps = [
+        "//protobuf/dev/blancos/playground/helloworld/core/proto:greeting_proto_go",
+        "//third_party/go:protobuf",
+    ],
+)

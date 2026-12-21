@@ -1,0 +1,25 @@
+# Bazel's output symlinks and local caches
+/bazel-*
+/.bazel_output_base/
+
+# Generated sources and build artifacts
+/gen/
+/generated/
+/build/
+/out/
+*.pb.go
+*.class
+*.jar
+*.srcjar
+*.a
+*.o
+*.test
+*.proto.bin
+
+# Local IDE and OS files
+/.bazelbsp/
+/.ijwb/
+/.idea/
+/.vscode/
+*.iml
+.DS_Store

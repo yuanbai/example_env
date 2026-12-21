@@ -1,0 +1,29 @@
+module(
+    name = "blancos_env",
+    version = "0.1.0",
+)
+
+# Gazelle's apple_support 2.11.0 duplicates coverage_enabled in rules_cc 0.2.31.
+bazel_dep(name = "apple_support", version = "2.14.0", repo_name = None)
+
+bazel_dep(name = "buildifier_prebuilt", version = "10.3.0.2", dev_dependency = True)
+
+bazel_dep(name = "gazelle", version = "0.55.0")
+bazel_dep(name = "protobuf", version = "37.1")
+bazel_dep(name = "rules_go", version = "0.66.0")
+bazel_dep(name = "rules_java", version = "10.0.0")
+
+go_sdk = use_extension("@rules_go//go:extensions.bzl", "go_sdk")
+go_sdk.from_file(go_mod = "//:go.mod")
+
+go_deps = use_extension("@gazelle//:extensions.bzl", "go_deps")
+go_deps.from_file(go_mod = "//:go.mod")
+use_repo(go_deps, "org_golang_google_protobuf")
+
+buildifier = use_extension(
+    "@buildifier_prebuilt//:defs.bzl",
+    "buildifier_prebuilt_deps_extension",
+    dev_dependency = True,
+)
+buildifier.toolchains()
+use_repo(buildifier, "buildifier_prebuilt_toolchains")
