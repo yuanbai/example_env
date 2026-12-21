@@ -14,3 +14,22 @@ java_test(
         "//third_party/java:protobuf",
     ],
 )
+
+java_test(
+    name = "grpc_interop_test",
+    size = "small",
+    srcs = ["GrpcInteropTest.java"],
+    args = ["$(rootpath //go/dev/blancos/playground/helloworld/grpcclient:grpcclient_main)"],
+    data = ["//go/dev/blancos/playground/helloworld/grpcclient:grpcclient_main"],
+    main_class = "dev.blancos.playground.helloworld.GrpcInteropTest",
+    use_testrunner = False,
+    deps = [
+        "//java/dev/blancos/playground/helloworld",
+        "//protobuf/dev/blancos/playground/helloworld/core/proto:greeter_proto_java",
+        "//protobuf/dev/blancos/playground/helloworld/core/proto:greeter_proto_java_grpc",
+        "//protobuf/dev/blancos/playground/helloworld/core/proto:greeting_proto_java",
+        "//third_party/java:grpc_api",
+        "//third_party/java:grpc_netty",
+        "//third_party/java:grpc_stub",
+    ],
+)

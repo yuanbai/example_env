@@ -1,5 +1,23 @@
 load("//tools/bazelbuild:rules_java.bzl", "java_library")
 
+java_library(
+    name = "grpc_api",
+    visibility = ["//visibility:public"],
+    exports = ["@grpc-java//api"],
+)
+
+java_library(
+    name = "grpc_netty",
+    visibility = ["//visibility:public"],
+    exports = ["@grpc-java//netty"],
+)
+
+java_library(
+    name = "grpc_stub",
+    visibility = ["//visibility:public"],
+    exports = ["@grpc-java//stub"],
+)
+
 # Export the same runtime that java_proto_library uses.
 java_library(
     name = "protobuf",

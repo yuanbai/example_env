@@ -47,3 +47,33 @@ in `protos` and a single matching `importpath`. List dependencies on other Go
 packages in that rule's `deps`. See the
 [common package](../protobuf/dev/blancos/playground/helloworld/common/proto/BUILD.bazel)
 for the complete example.
+
+## gRPC services
+
+Use a service schema with a documented RPC and explicit request and response
+types. The [Greeter service](../protobuf/dev/blancos/playground/helloworld/core/proto/greeter.proto)
+defines its request locally and imports the existing greeting response.
+
+```python
+proto_library(
+    name = "greeter_proto",
+    srcs = ["greeter.proto"],
+    gen_go_grpc = True,
+    gen_java_grpc = True,
+    go_deps = [":greeting_proto_go"],
+    go_importpath = "blancos.dev/env/gen/go/playground/helloworld/greeterpb",
+    visibility = ["//visibility:public"],
+    deps = [":greeting_proto"],
+)
+```
+
+Both flags default to false. Enable either independently.
+
+- `gen_java_grpc` creates `<name>_java_grpc` and implies `gen_java`. Java
+  consumers declare the stub target and the message targets they use directly.
+- `gen_go_grpc` implies `gen_go` and compiles the generated messages and stubs
+  into the same `<name>_go` library. Set `go_importpath` to match `go_package`.
+- For several files sharing a Go package, load `go_grpc_library` from
+  `//tools/bazelbuild:rules_proto.bzl` to build the whole group. Use the same
+  `protos`, `importpath`, and `deps` attributes as for `go_proto_library`.
+  Leave both per-file Go flags off in this case.

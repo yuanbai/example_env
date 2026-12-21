@@ -10,3 +10,14 @@ proto_library(
     visibility = ["//visibility:public"],
     deps = ["//protobuf/dev/blancos/playground/helloworld/common/proto:delivery_proto"],
 )
+
+proto_library(
+    name = "greeter_proto",
+    srcs = ["greeter.proto"],
+    gen_go_grpc = True,
+    gen_java_grpc = True,
+    go_deps = [":greeting_proto_go"],
+    go_importpath = "blancos.dev/env/gen/go/playground/helloworld/greeterpb",
+    visibility = ["//visibility:public"],
+    deps = [":greeting_proto"],
+)

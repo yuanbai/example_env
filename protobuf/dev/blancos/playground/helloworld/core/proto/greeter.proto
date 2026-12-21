@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+package dev.blancos.playground.helloworld.core.proto;
+
+import "protobuf/dev/blancos/playground/helloworld/core/proto/greeting.proto";
+
+option go_package = "blancos.dev/env/gen/go/playground/helloworld/greeterpb";
+option java_multiple_files = true;
+option java_package = "dev.blancos.playground.helloworld.core.proto";
+
+// Creates personalized greetings.
+service Greeter {
+  // Returns a greeting addressed to the requested recipient.
+  rpc SayHello(HelloRequest) returns (Greeting);
+}
+
+// Input for a single greeting.
+message HelloRequest {
+  // Name to include in the greeting.
+  string name = 1;
+}

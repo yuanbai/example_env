@@ -7,7 +7,7 @@ and the [Protobuf guide](wiki/protobuf_coding_style.md) before changing schemas.
 
 - Use Bazelisk, the pinned Bazel version, and Bzlmod. Declare Bazel dependencies
   in `MODULE.bazel` and Go modules in `go.mod`. Keep the generated
-  `MODULE.bazel.lock` and `go.sum` with the source.
+  `MODULE.bazel.lock`, `maven_install.json`, and `go.sum` with the source.
 - Use the remote JDK 25 for Java and build tools. The Go SDK version comes from
   `go.mod`. Project languages are Java, Go, and Protobuf.
 - Put external rule loads in `tools/bazelbuild/` and expose external artifacts

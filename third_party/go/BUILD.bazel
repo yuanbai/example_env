@@ -1,4 +1,16 @@
 alias(
+    name = "grpc",
+    actual = "@org_golang_google_grpc//:grpc",
+    visibility = ["//visibility:public"],
+)
+
+alias(
+    name = "grpc_insecure",
+    actual = "@org_golang_google_grpc//credentials/insecure",
+    visibility = ["//visibility:public"],
+)
+
+alias(
     name = "protobuf",
     actual = "@org_golang_google_protobuf//proto",
     visibility = ["//visibility:public"],
