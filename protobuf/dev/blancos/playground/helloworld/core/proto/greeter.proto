@@ -12,10 +12,31 @@ option java_package = "dev.blancos.playground.helloworld.core.proto";
 service Greeter {
   // Returns a greeting addressed to the requested recipient.
   rpc SayHello(HelloRequest) returns (Greeting);
+
+  // Streams one greeting per request in the batch, in order.
+  rpc ListGreetings(HelloBatch) returns (stream Greeting);
+
+  // Returns one ordered batch when the client finishes sending requests.
+  rpc CollectGreetings(stream HelloRequest) returns (GreetingBatch);
+
+  // Replies to each request as it arrives, without waiting for the client to finish.
+  rpc ExchangeGreetings(stream HelloRequest) returns (stream Greeting);
 }
 
 // Input for a single greeting.
 message HelloRequest {
   // Name to include in the greeting.
   string name = 1;
+}
+
+// Requests for a server-streaming call.
+message HelloBatch {
+  // Ordered requests, including any repeated recipients.
+  repeated HelloRequest requests = 1;
+}
+
+// Result of a client-streaming call.
+message GreetingBatch {
+  // One greeting for every received request, in arrival order.
+  repeated Greeting greetings = 1;
 }

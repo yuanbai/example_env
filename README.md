@@ -3,7 +3,7 @@
 Bazel builds Java and Go message libraries and gRPC stubs from shared Protobuf schemas. The
 [playground](protobuf/dev/blancos/playground/helloworld/core/proto/BUILD.bazel)
 includes a single-file Go package, a package spanning two schemas, a cross-package
-import, a well-known type, and a unary gRPC service.
+import, a well-known type, and a gRPC service with unary and streaming methods.
 
 ## Quick start
 
@@ -70,16 +70,24 @@ bazel test //javatests/dev/blancos/playground/helloworld:grpc_interop_test \
            //go/dev/blancos/playground/helloworld:grpc_interop_test
 ```
 
-Each test starts its own server on an ephemeral loopback port and runs the
-other language's generated client against `Greeter.SayHello`.
+Each test starts its own server on an ephemeral loopback port and exercises
+all four `Greeter` methods with the other language's generated client.
 
 - The [Java server test](javatests/dev/blancos/playground/helloworld/GrpcInteropTest.java)
   runs the [Go client](go/dev/blancos/playground/helloworld/grpcclient/main.go).
 - The [Go server test](go/dev/blancos/playground/helloworld/grpc_interop_test.go)
   runs the [Java client](javatests/dev/blancos/playground/helloworld/GrpcClient.java).
 
-Both clients check the complete response, including the Unicode recipient and
-nanosecond timestamp. No running service is required.
+| RPC | Mode | What each client verifies |
+| --- | --- | --- |
+| `SayHello` | Unary | One complete greeting for one request |
+| `ListGreetings` | Server streaming | One ordered reply per batch entry followed by a clean stream end |
+| `CollectGreetings` | Client streaming | A single ordered batch after the client closes its send side |
+| `ExchangeGreetings` | Bidirectional streaming | Each reply arrives before the client sends the next request or closes its send side |
+
+Each streaming method runs with repeated and Unicode names and again with
+empty input. Both clients compare complete messages, including the nested
+recipient and nanosecond timestamp. No running service is required.
 
 ## Toolchains and dependencies
 

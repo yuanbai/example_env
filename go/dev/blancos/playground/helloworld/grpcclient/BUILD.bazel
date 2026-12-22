@@ -8,6 +8,7 @@ go_binary(
     deps = [
         "//go/dev/blancos/playground/helloworld",
         "//protobuf/dev/blancos/playground/helloworld/core/proto:greeter_proto_go",
+        "//protobuf/dev/blancos/playground/helloworld/core/proto:greeting_proto_go",
         "//third_party/go:grpc",
         "//third_party/go:grpc_insecure",
         "//third_party/go:protobuf",

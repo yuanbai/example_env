@@ -2,6 +2,7 @@ package helloworld
 
 import (
 	"context"
+	"io"
 	"net"
 	"os"
 	"os/exec"
@@ -18,8 +19,58 @@ type greeterServer struct {
 	greeterpb.UnimplementedGreeterServer
 }
 
-func (greeterServer) SayHello(_ context.Context, req *greeterpb.HelloRequest) (*greetingpb.Greeting, error) {
-	return New(req.GetName(), time.Unix(1700000000, 123456789)), nil
+func greetingFor(req *greeterpb.HelloRequest) *greetingpb.Greeting {
+	return New(req.GetName(), time.Unix(1700000000, 123456789))
+}
+
+func (greeterServer) SayHello(
+	_ context.Context, req *greeterpb.HelloRequest,
+) (*greetingpb.Greeting, error) {
+	return greetingFor(req), nil
+}
+
+func (greeterServer) ListGreetings(
+	batch *greeterpb.HelloBatch, stream grpc.ServerStreamingServer[greetingpb.Greeting],
+) error {
+	for _, req := range batch.GetRequests() {
+		if err := stream.Send(greetingFor(req)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (greeterServer) CollectGreetings(
+	stream grpc.ClientStreamingServer[greeterpb.HelloRequest, greeterpb.GreetingBatch],
+) error {
+	batch := &greeterpb.GreetingBatch{}
+	for {
+		req, err := stream.Recv()
+		if err == io.EOF {
+			return stream.SendAndClose(batch)
+		}
+		if err != nil {
+			return err
+		}
+		batch.Greetings = append(batch.Greetings, greetingFor(req))
+	}
+}
+
+func (greeterServer) ExchangeGreetings(
+	stream grpc.BidiStreamingServer[greeterpb.HelloRequest, greetingpb.Greeting],
+) error {
+	for {
+		req, err := stream.Recv()
+		if err == io.EOF {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if err := stream.Send(greetingFor(req)); err != nil {
+			return err
+		}
+	}
 }
 
 func TestJavaClientCallsGoServer(t *testing.T) {
