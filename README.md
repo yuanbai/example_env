@@ -66,13 +66,20 @@ so there is one library per import path.
 ```sh
 bazel build //protobuf/dev/blancos/playground/helloworld/core/proto:greeter_proto_java_grpc \
             //protobuf/dev/blancos/playground/helloworld/core/proto:greeter_proto_go
-bazel test //javatests/dev/blancos/playground/helloworld:grpc_interop_test
+bazel test //javatests/dev/blancos/playground/helloworld:grpc_interop_test \
+           //go/dev/blancos/playground/helloworld:grpc_interop_test
 ```
 
-The [Go client](go/dev/blancos/playground/helloworld/grpcclient/main.go)
-calls `Greeter.SayHello` on a [Java server](javatests/dev/blancos/playground/helloworld/GrpcInteropTest.java)
-using an ephemeral loopback port. The test checks the complete response,
-including the nested recipient and timestamp. No running service is required.
+Each test starts its own server on an ephemeral loopback port and runs the
+other language's generated client against `Greeter.SayHello`.
+
+- The [Java server test](javatests/dev/blancos/playground/helloworld/GrpcInteropTest.java)
+  runs the [Go client](go/dev/blancos/playground/helloworld/grpcclient/main.go).
+- The [Go server test](go/dev/blancos/playground/helloworld/grpc_interop_test.go)
+  runs the [Java client](javatests/dev/blancos/playground/helloworld/GrpcClient.java).
+
+Both clients check the complete response, including the Unicode recipient and
+nanosecond timestamp. No running service is required.
 
 ## Toolchains and dependencies
 

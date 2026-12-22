@@ -22,3 +22,20 @@ go_test(
         "//third_party/go:protobuf",
     ],
 )
+
+go_test(
+    name = "grpc_interop_test",
+    size = "small",
+    srcs = ["grpc_interop_test.go"],
+    data = ["//javatests/dev/blancos/playground/helloworld:grpcclient_main"],
+    embed = [":helloworld"],
+    env = {
+        "GRPC_JAVA_CLIENT": "$(rootpath //javatests/dev/blancos/playground/helloworld:grpcclient_main)",
+    },
+    rundir = ".",
+    deps = [
+        "//protobuf/dev/blancos/playground/helloworld/core/proto:greeter_proto_go",
+        "//protobuf/dev/blancos/playground/helloworld/core/proto:greeting_proto_go",
+        "//third_party/go:grpc",
+    ],
+)
