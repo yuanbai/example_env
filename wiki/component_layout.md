@@ -1,6 +1,6 @@
 # Component layout
 
-Use `<root>/dev/blancos/<category>/<component>/`. Create directories as needed.
+Use `<root>/com/example/<category>/<component>/`. Create directories as needed.
 
 | Root | Contents |
 | --- | --- |
@@ -25,7 +25,7 @@ Expose shared APIs through public packages and put implementation details under
 
 Java package names mirror their paths below the source root. Put the main
 class in the library and use `java_binary` with `runtime_deps` to launch it.
-Go imports use `blancos.dev/env/` followed by the repository-relative source
+Go imports use `example.com/env/` followed by the repository-relative source
 directory. Keep command packages separate from importable libraries, for example
 in a `cmd/` directory.
 
@@ -34,7 +34,7 @@ in a `cmd/` directory.
 Put schemas in a flat `proto/` directory under the owning component. A complex
 component can use `<subcomponent>/proto/` for local schemas and `common/proto/`
 for shared ones. Match the Protobuf and Java package to the directory below
-`protobuf/`. Use repository-relative imports beginning with `protobuf/dev/blancos/`
+`protobuf/`. Use repository-relative imports beginning with `protobuf/com/example/`
 for in-house schemas.
 
 The [Protobuf guide](protobuf_coding_style.md) covers target declarations,

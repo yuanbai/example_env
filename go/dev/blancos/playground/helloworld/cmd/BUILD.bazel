@@ -1,7 +1,0 @@
-load("//tools/bazelbuild:rules_go.bzl", "go_binary")
-
-go_binary(
-    name = "helloworld_main",
-    srcs = ["main.go"],
-    deps = ["//go/dev/blancos/playground/helloworld"],
-)

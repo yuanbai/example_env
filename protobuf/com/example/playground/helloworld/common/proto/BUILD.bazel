@@ -1,0 +1,29 @@
+load("//tools/bazelbuild:rules_proto.bzl", "go_proto_library", "proto_library")
+
+package(default_visibility = ["//visibility:public"])
+
+proto_library(
+    name = "person_proto",
+    srcs = ["person.proto"],
+    gen_java = True,
+)
+
+proto_library(
+    name = "delivery_proto",
+    srcs = ["delivery.proto"],
+    gen_java = True,
+    deps = [
+        ":person_proto",
+        "//third_party/protobuf:timestamp_proto",
+    ],
+)
+
+# Both schemas declare the same go_package and must compile together.
+go_proto_library(
+    name = "common_proto_go",
+    importpath = "example.com/env/gen/go/playground/helloworld/commonpb",
+    protos = [
+        ":delivery_proto",
+        ":person_proto",
+    ],
+)

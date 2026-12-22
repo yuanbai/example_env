@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+package com.example.playground.helloworld.common.proto;
+
+import "google/protobuf/timestamp.proto";
+import "protobuf/com/example/playground/helloworld/common/proto/person.proto";
+
+option go_package = "example.com/env/gen/go/playground/helloworld/commonpb";
+option java_multiple_files = true;
+option java_package = "com.example.playground.helloworld.common.proto";
+
+// Delivery information shared by messages.
+message Delivery {
+  // Person the message is addressed to.
+  Person recipient = 1;
+
+  // Time the sender issued the message.
+  google.protobuf.Timestamp sent_at = 2;
+}

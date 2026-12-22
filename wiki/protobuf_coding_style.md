@@ -10,7 +10,7 @@ with a nested `Enum` and `UNKNOWN = 0`.
 
 Match `package` and `java_package` to the path below `protobuf/` and set
 `java_multiple_files = true`. Set `go_package` to the full Go import path
-under `blancos.dev/env/gen/go/`, ending in a descriptive package name such
+under `example.com/env/gen/go/`, ending in a descriptive package name such
 as `greetingpb`. The corresponding Bazel import path must agree.
 
 ## Single-file Go package
@@ -26,10 +26,10 @@ proto_library(
     srcs = ["greeting.proto"],
     gen_go = True,
     gen_java = True,
-    go_deps = ["//protobuf/dev/blancos/playground/helloworld/common/proto:common_proto_go"],
-    go_importpath = "blancos.dev/env/gen/go/playground/helloworld/greetingpb",
+    go_deps = ["//protobuf/com/example/playground/helloworld/common/proto:common_proto_go"],
+    go_importpath = "example.com/env/gen/go/playground/helloworld/greetingpb",
     visibility = ["//visibility:public"],
-    deps = ["//protobuf/dev/blancos/playground/helloworld/common/proto:delivery_proto"],
+    deps = ["//protobuf/com/example/playground/helloworld/common/proto:delivery_proto"],
 )
 ```
 
@@ -45,13 +45,13 @@ Keep a separate `<stem>_proto` for each file and enable Java as needed. Leave
 `gen_go` off on those targets. Declare one `go_proto_library` with all of them
 in `protos` and a single matching `importpath`. List dependencies on other Go
 packages in that rule's `deps`. See the
-[common package](../protobuf/dev/blancos/playground/helloworld/common/proto/BUILD.bazel)
+[common package](../protobuf/com/example/playground/helloworld/common/proto/BUILD.bazel)
 for the complete example.
 
 ## gRPC services
 
 Use a service schema with a documented RPC and explicit request and response
-types. The [Greeter service](../protobuf/dev/blancos/playground/helloworld/core/proto/greeter.proto)
+types. The [Greeter service](../protobuf/com/example/playground/helloworld/core/proto/greeter.proto)
 defines its request locally and imports the existing greeting response.
 
 ```python
@@ -61,7 +61,7 @@ proto_library(
     gen_go_grpc = True,
     gen_java_grpc = True,
     go_deps = [":greeting_proto_go"],
-    go_importpath = "blancos.dev/env/gen/go/playground/helloworld/greeterpb",
+    go_importpath = "example.com/env/gen/go/playground/helloworld/greeterpb",
     visibility = ["//visibility:public"],
     deps = [":greeting_proto"],
 )

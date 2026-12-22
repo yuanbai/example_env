@@ -1,0 +1,52 @@
+load("//tools/bazelbuild:rules_java.bzl", "java_binary", "java_library", "java_test")
+
+java_test(
+    name = "greeting_interop_test",
+    size = "small",
+    srcs = ["GreetingInteropTest.java"],
+    args = ["$(rootpath //go/com/example/playground/helloworld/interop:reply_main)"],
+    data = ["//go/com/example/playground/helloworld/interop:reply_main"],
+    main_class = "com.example.playground.helloworld.GreetingInteropTest",
+    use_testrunner = False,
+    deps = [
+        "//java/com/example/playground/helloworld",
+        "//protobuf/com/example/playground/helloworld/core/proto:greeting_proto_java",
+        "//third_party/java:protobuf",
+    ],
+)
+
+_GRPC_DEPS = [
+    "//java/com/example/playground/helloworld",
+    "//protobuf/com/example/playground/helloworld/core/proto:greeter_proto_java",
+    "//protobuf/com/example/playground/helloworld/core/proto:greeter_proto_java_grpc",
+    "//protobuf/com/example/playground/helloworld/core/proto:greeting_proto_java",
+    "//third_party/java:grpc_api",
+    "//third_party/java:grpc_netty",
+    "//third_party/java:grpc_stub",
+]
+
+java_test(
+    name = "grpc_interop_test",
+    size = "small",
+    srcs = ["GrpcInteropTest.java"],
+    args = ["$(rootpath //go/com/example/playground/helloworld/grpcclient:grpcclient_main)"],
+    data = ["//go/com/example/playground/helloworld/grpcclient:grpcclient_main"],
+    main_class = "com.example.playground.helloworld.GrpcInteropTest",
+    use_testrunner = False,
+    deps = _GRPC_DEPS,
+)
+
+java_library(
+    name = "helloworld",
+    testonly = True,
+    srcs = ["GrpcClient.java"],
+    deps = _GRPC_DEPS,
+)
+
+java_binary(
+    name = "grpcclient_main",
+    testonly = True,
+    main_class = "com.example.playground.helloworld.GrpcClient",
+    visibility = ["//go/com/example/playground/helloworld:__pkg__"],
+    runtime_deps = [":helloworld"],
+)

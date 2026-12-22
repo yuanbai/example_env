@@ -1,5 +1,5 @@
 module(
-    name = "blancos_env",
+    name = "example_env",
     version = "0.1.0",
 )
 

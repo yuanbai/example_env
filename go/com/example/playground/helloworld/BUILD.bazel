@@ -1,0 +1,41 @@
+load("//tools/bazelbuild:rules_go.bzl", "go_library", "go_test")
+
+go_library(
+    name = "helloworld",
+    srcs = ["greetings.go"],
+    importpath = "example.com/env/go/com/example/playground/helloworld",
+    visibility = [":__subpackages__"],
+    deps = [
+        "//protobuf/com/example/playground/helloworld/common/proto:common_proto_go",
+        "//protobuf/com/example/playground/helloworld/core/proto:greeting_proto_go",
+        "//third_party/go:timestamppb",
+    ],
+)
+
+go_test(
+    name = "helloworld_test",
+    size = "small",
+    srcs = ["greetings_test.go"],
+    embed = [":helloworld"],
+    deps = [
+        "//protobuf/com/example/playground/helloworld/core/proto:greeting_proto_go",
+        "//third_party/go:protobuf",
+    ],
+)
+
+go_test(
+    name = "grpc_interop_test",
+    size = "small",
+    srcs = ["grpc_interop_test.go"],
+    data = ["//javatests/com/example/playground/helloworld:grpcclient_main"],
+    embed = [":helloworld"],
+    env = {
+        "GRPC_JAVA_CLIENT": "$(rootpath //javatests/com/example/playground/helloworld:grpcclient_main)",
+    },
+    rundir = ".",
+    deps = [
+        "//protobuf/com/example/playground/helloworld/core/proto:greeter_proto_go",
+        "//protobuf/com/example/playground/helloworld/core/proto:greeting_proto_go",
+        "//third_party/go:grpc",
+    ],
+)

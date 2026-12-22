@@ -26,8 +26,8 @@ Run the following from the root before submitting changes.
 bazel run //:format
 bazel build //...
 bazel test //...
-bazel run //java/dev/blancos/playground/helloworld:helloworld_main
-bazel run //go/dev/blancos/playground/helloworld/cmd:helloworld_main
+bazel run //java/com/example/playground/helloworld:helloworld_main
+bazel run //go/com/example/playground/helloworld/cmd:helloworld_main
 ```
 
 Check both examples against the output in [README.md](README.md). Format Go

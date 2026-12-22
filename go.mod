@@ -1,4 +1,4 @@
-module blancos.dev/env
+module example.com/env
 
 go 1.27.5
 

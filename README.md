@@ -1,7 +1,7 @@
-# blancos_env
+# example_env
 
 Bazel builds Java and Go message libraries and gRPC stubs from shared Protobuf schemas. The
-[playground](protobuf/dev/blancos/playground/helloworld/core/proto/BUILD.bazel)
+[playground](protobuf/com/example/playground/helloworld/core/proto/BUILD.bazel)
 includes a single-file Go package, a package spanning two schemas, a cross-package
 import, a well-known type, and a gRPC service with unary and streaming methods.
 
@@ -19,11 +19,11 @@ bazel version
 bazel run //:format
 bazel build //...
 bazel test //...
-bazel run //java/dev/blancos/playground/helloworld:helloworld_main
-bazel run //go/dev/blancos/playground/helloworld/cmd:helloworld_main
+bazel run //java/com/example/playground/helloworld:helloworld_main
+bazel run //go/com/example/playground/helloworld/cmd:helloworld_main
 ```
 
-Both examples print `Hello, blancos_env!`. The format target reports
+Both examples print `Hello, example_env!`. The format target reports
 Buildifier diffs and lint warnings without editing files. The tests exercise
 Go serialization and a Java → Go → Java exchange over standard input and
 output. Each side validates an independently constructed message, including
@@ -31,23 +31,23 @@ the recipient, Unicode text, and nanosecond timestamp.
 
 ## Build a schema for both languages
 
-For the [greeting schema](protobuf/dev/blancos/playground/helloworld/core/proto/greeting.proto),
+For the [greeting schema](protobuf/com/example/playground/helloworld/core/proto/greeting.proto),
 the local macro produces three targets in the same Bazel package.
 
 | Target | Consumer |
 | --- | --- |
 | `greeting_proto` | Other schemas importing this file |
-| `greeting_proto_java` | Java code using `dev.blancos.playground.helloworld.core.proto.Greeting` |
-| `greeting_proto_go` | Go code importing `blancos.dev/env/gen/go/playground/helloworld/greetingpb` |
+| `greeting_proto_java` | Java code using `com.example.playground.helloworld.core.proto.Greeting` |
+| `greeting_proto_go` | Go code importing `example.com/env/gen/go/playground/helloworld/greetingpb` |
 
 ```sh
-bazel build //protobuf/dev/blancos/playground/helloworld/core/proto:greeting_proto_java \
-            //protobuf/dev/blancos/playground/helloworld/core/proto:greeting_proto_go
+bazel build //protobuf/com/example/playground/helloworld/core/proto:greeting_proto_java \
+            //protobuf/com/example/playground/helloworld/core/proto:greeting_proto_go
 ```
 
 The build produces a Java library and a Go archive. Consumers depend directly on
-the Bazel targets. See the [Java consumer](java/dev/blancos/playground/helloworld/BUILD.bazel)
-and [Go consumer](go/dev/blancos/playground/helloworld/BUILD.bazel).
+the Bazel targets. See the [Java consumer](java/com/example/playground/helloworld/BUILD.bazel)
+and [Go consumer](go/com/example/playground/helloworld/BUILD.bazel).
 
 For a new schema, follow the [component layout](wiki/component_layout.md) and
 [Protobuf guide](wiki/protobuf_coding_style.md). Generated packages live in
@@ -58,25 +58,25 @@ and `go mod tidy` cannot resolve these generated imports from the source tree.
 
 Use `gen_java_grpc = True` or `gen_go_grpc = True` on a local
 `proto_library` to generate that language's messages and service stubs.
-The [Greeter example](protobuf/dev/blancos/playground/helloworld/core/proto/BUILD.bazel)
+The [Greeter example](protobuf/com/example/playground/helloworld/core/proto/BUILD.bazel)
 enables both. Java exposes `greeter_proto_java` for messages and
 `greeter_proto_java_grpc` for services. Go includes both in `greeter_proto_go`
 so there is one library per import path.
 
 ```sh
-bazel build //protobuf/dev/blancos/playground/helloworld/core/proto:greeter_proto_java_grpc \
-            //protobuf/dev/blancos/playground/helloworld/core/proto:greeter_proto_go
-bazel test //javatests/dev/blancos/playground/helloworld:grpc_interop_test \
-           //go/dev/blancos/playground/helloworld:grpc_interop_test
+bazel build //protobuf/com/example/playground/helloworld/core/proto:greeter_proto_java_grpc \
+            //protobuf/com/example/playground/helloworld/core/proto:greeter_proto_go
+bazel test //javatests/com/example/playground/helloworld:grpc_interop_test \
+           //go/com/example/playground/helloworld:grpc_interop_test
 ```
 
 Each test starts its own server on an ephemeral loopback port and exercises
 all four `Greeter` methods with the other language's generated client.
 
-- The [Java server test](javatests/dev/blancos/playground/helloworld/GrpcInteropTest.java)
-  runs the [Go client](go/dev/blancos/playground/helloworld/grpcclient/main.go).
-- The [Go server test](go/dev/blancos/playground/helloworld/grpc_interop_test.go)
-  runs the [Java client](javatests/dev/blancos/playground/helloworld/GrpcClient.java).
+- The [Java server test](javatests/com/example/playground/helloworld/GrpcInteropTest.java)
+  runs the [Go client](go/com/example/playground/helloworld/grpcclient/main.go).
+- The [Go server test](go/com/example/playground/helloworld/grpc_interop_test.go)
+  runs the [Java client](javatests/com/example/playground/helloworld/GrpcClient.java).
 
 | RPC | Mode | What each client verifies |
 | --- | --- | --- |

@@ -1,0 +1,23 @@
+load("//tools/bazelbuild:rules_proto.bzl", "proto_library")
+
+proto_library(
+    name = "greeting_proto",
+    srcs = ["greeting.proto"],
+    gen_go = True,
+    gen_java = True,
+    go_deps = ["//protobuf/com/example/playground/helloworld/common/proto:common_proto_go"],
+    go_importpath = "example.com/env/gen/go/playground/helloworld/greetingpb",
+    visibility = ["//visibility:public"],
+    deps = ["//protobuf/com/example/playground/helloworld/common/proto:delivery_proto"],
+)
+
+proto_library(
+    name = "greeter_proto",
+    srcs = ["greeter.proto"],
+    gen_go_grpc = True,
+    gen_java_grpc = True,
+    go_deps = [":greeting_proto_go"],
+    go_importpath = "example.com/env/gen/go/playground/helloworld/greeterpb",
+    visibility = ["//visibility:public"],
+    deps = [":greeting_proto"],
+)
