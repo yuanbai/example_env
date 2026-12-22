@@ -89,6 +89,103 @@ Each streaming method runs with repeated and Unicode names and again with
 empty input. Both clients compare complete messages, including the nested
 recipient and nanosecond timestamp. No running service is required.
 
+## Publish Java libraries locally
+
+The [component BUILD file](protobuf/com/example/playground/helloworld/BUILD.bazel)
+opts into two Java 25 Maven artifacts. The versions are independent of the
+Bazel module version. Both artifacts for this component share `_VERSION`.
+
+| Coordinate | Contents and compile dependencies |
+| --- | --- |
+| `com.example:helloworld-proto:0.1.0` | Messages from all four schemas, with `protobuf-java` 4.37.1 |
+| `com.example:helloworld-grpc:0.1.0` | Service stubs, with the matching message artifact and gRPC API, Protobuf and stub libraries 1.86.0 |
+
+Run either command from the checkout root. The second also verifies consumption.
+
+```sh
+tools/maven/publish_local.sh
+tools/maven/publish_local.sh --verify
+```
+
+The script checks the greeting JARs and POMs, then publishes both artifacts
+and the diamond fixtures below with checksums under `out/maven-repo/com/example/`. It sets
+the destination to a local file URL even if `MAVEN_REPO` is already set.
+Publishing the same version again replaces its local files. Normal Bazel
+builds and tests do not publish anything.
+
+`--verify` copies the [independent Maven consumer](examples/maven-consumer)
+to a temporary directory and runs `clean verify` with a fresh dependency
+cache. It uses Bazel's remote JDK 25 and downloads Apache Maven 3.10.3
+with a pinned SHA-512 checksum. This requires Bash, curl, shasum, tar and
+network access for Maven Central. The message module checks serialization
+without gRPC. The gRPC module resolves the messages transitively and tests
+unary and all three streaming modes over loopback with a test-only transport.
+
+With a separate Maven installation and JDK 25, you can run the consumer
+directly after publishing. Pass the file repository URL printed by the
+script. A fresh Maven cache avoids stale copies of a republished version.
+
+```sh
+mvn -f examples/maven-consumer/pom.xml \
+    -Dexample.repo.url="file://$PWD/out/maven-repo" \
+    -Dmaven.repo.local="$(mktemp -d)" clean verify
+```
+
+These commands build and check the packages without publishing.
+
+```sh
+bazel build //protobuf/com/example/playground/helloworld:all
+bazel test //javatests/com/example/playground/helloworld:maven_artifacts_test
+```
+
+The [local export macros](tools/bazelbuild/rules_maven.bzl) use
+`rules_jvm_external`. Keep the runtime coordinates in `third_party/java` aligned
+with the Bazel modules. When changing the component version, update
+`helloworld.version` in the standalone consumer or pass it on the Maven
+command line. Javadoc and raw schema archives are omitted.
+
+### Shared Protobuf dependencies
+
+Publish a shared schema once. Declare its schema label in the importing
+`proto_library`'s `deps` and its publication label in `java_proto_export`'s
+`proto_deps`. Only list the importing component's own Java targets in
+`messages`. See [A's BUILD file](protobuf/com/example/playground/diamond/a/proto/BUILD.bazel).
+The shared classes and sources stay in their own JARs. Each importing POM
+declares the exact shared version it compiled against at compile scope.
+
+The [standalone Maven application](examples/maven-consumer/diamond/pom.xml)
+depends directly on A and B. It pins the highest requested release of C
+in `dependencyManagement`, assuming backwards compatibility within one
+major version. This is an explicit application pin. Maven Enforcer rejects
+downgrades and limits this application to C 1.x. The integration tests
+compare the pin with the original published POMs, inspect the binary and
+sources JARs, and check the actual classpath for one copy of C.
+
+The [fixture directories](protobuf/com/example/playground/diamond) represent
+separate releases of C and their corresponding B releases. They preserve
+the same logical schema paths and Java packages. A 1.4.0 always uses C 1.2.0.
+C 1.5.0 adds a field that the test round-trips through both generated APIs.
+The incompatible 2.0.0 release is a negative test fixture.
+
+| B release | C requested by B | C selected by application | Expected result |
+| --- | --- | --- | --- |
+| 2.2.0 | 1.2.0 | 1.2.0 | Matching versions pass |
+| 2.3.0 | 1.5.0 | 1.5.0 | Both dependency orders pass |
+| 2.3.0 | 1.5.0 | 1.2.0 | Downgrade rejected |
+| 2.2.0 | 1.2.0 | 1.5.0 | Unrequested upgrade rejected |
+| 3.0.0 | 2.0.0 | 1.5.0 or 2.0.0 | Mixed majors rejected |
+
+`tools/maven/publish_local.sh --verify` runs the entire matrix in a
+temporary copy with a new Maven cache. Each negative case must fail for
+the expected reason. To run the mixed-version case with B first after
+publishing, use JDK 25 and Maven from the checkout root.
+
+```sh
+mvn -f examples/maven-consumer/pom.xml -pl diamond -Pb-first \
+    -Dexample.repo.url="file://$PWD/out/maven-repo" \
+    -Dmaven.repo.local="$(mktemp -d)" clean verify
+```
+
 ## Toolchains and dependencies
 
 | Component | Selection |

@@ -1,0 +1,36 @@
+load("//tools/bazelbuild:rules_maven.bzl", "java_proto_export")
+load("//tools/bazelbuild:rules_proto.bzl", "proto_library")
+
+package(default_visibility = ["//protobuf/com/example/playground/diamond/a/proto:__pkg__"])
+
+# Release snapshots keep the same descriptor identity across versions of C.
+proto_library(
+    name = "common_proto",
+    srcs = ["common.proto"],
+    gen_java = True,
+    import_prefix = "protobuf/com/example/playground/diamond/common/proto",
+    strip_import_prefix = "",
+    visibility = ["//protobuf/com/example/playground/diamond:__subpackages__"],
+)
+
+java_proto_export(
+    name = "common",
+    maven_coordinates = "com.example:common-proto:1.2.0",
+    messages = [":common_proto_java"],
+)
+
+proto_library(
+    name = "b_proto",
+    srcs = ["b.proto"],
+    gen_java = True,
+    import_prefix = "protobuf/com/example/playground/diamond/b/proto",
+    strip_import_prefix = "",
+    deps = [":common_proto"],
+)
+
+java_proto_export(
+    name = "b",
+    maven_coordinates = "com.example:b-proto:2.2.0",
+    messages = [":b_proto_java"],
+    proto_deps = [":common"],
+)

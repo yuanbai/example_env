@@ -24,7 +24,9 @@ def proto_library(
         visibility = None,
         testonly = None,
         gen_java_grpc = False,
-        gen_go_grpc = False):
+        gen_go_grpc = False,
+        import_prefix = "",
+        strip_import_prefix = None):
     """Declare one schema and optionally generate its Java and Go libraries.
 
     Args:
@@ -39,6 +41,8 @@ def proto_library(
       testonly: Restrict all targets to test consumers.
       gen_java_grpc: Generate <name>_java_grpc and its <name>_java messages.
       gen_go_grpc: Generate messages and gRPC stubs together in <name>_go.
+      import_prefix: Prefix for the logical schema path exposed to importers.
+      strip_import_prefix: Physical path prefix to remove before adding import_prefix.
     """
     if not name.endswith("_proto") or srcs != [name.removesuffix("_proto") + ".proto"]:
         fail("Each <stem>_proto target must declare only <stem>.proto in srcs")
@@ -51,6 +55,8 @@ def proto_library(
     _proto_library(
         name = name,
         srcs = srcs,
+        import_prefix = import_prefix,
+        strip_import_prefix = strip_import_prefix,
         deps = deps,
         testonly = testonly,
         visibility = visibility,

@@ -1,0 +1,16 @@
+syntax = "proto3";
+
+package com.example.playground.diamond.common.proto;
+
+option go_package = "example.com/env/gen/go/playground/diamond/commonpb";
+option java_multiple_files = true;
+option java_package = "com.example.playground.diamond.common.proto";
+
+// Common C as released in 1.5.0.
+message Common {
+  // Stable identity across 1.x releases.
+  string id = 1;
+
+  // Added in 1.5.0.
+  string label = 2;
+}

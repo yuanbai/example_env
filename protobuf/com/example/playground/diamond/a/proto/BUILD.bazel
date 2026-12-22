@@ -1,0 +1,16 @@
+load("//tools/bazelbuild:rules_maven.bzl", "java_proto_export")
+load("//tools/bazelbuild:rules_proto.bzl", "proto_library")
+
+proto_library(
+    name = "a_proto",
+    srcs = ["a.proto"],
+    gen_java = True,
+    deps = ["//protobuf/com/example/playground/diamond/v1_2/proto:common_proto"],
+)
+
+java_proto_export(
+    name = "a",
+    maven_coordinates = "com.example:a-proto:1.4.0",
+    messages = [":a_proto_java"],
+    proto_deps = ["//protobuf/com/example/playground/diamond/v1_2/proto:common"],
+)

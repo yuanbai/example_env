@@ -50,3 +50,22 @@ java_binary(
     visibility = ["//go/com/example/playground/helloworld:__pkg__"],
     runtime_deps = [":helloworld"],
 )
+
+_MAVEN_FILES = [
+    "//protobuf/com/example/playground/helloworld:helloworld_proto-maven-artifact",
+    "//protobuf/com/example/playground/helloworld:helloworld_proto-maven-source",
+    "//protobuf/com/example/playground/helloworld:helloworld_proto-pom",
+    "//protobuf/com/example/playground/helloworld:helloworld_grpc-maven-artifact",
+    "//protobuf/com/example/playground/helloworld:helloworld_grpc-maven-source",
+    "//protobuf/com/example/playground/helloworld:helloworld_grpc-pom",
+]
+
+java_test(
+    name = "maven_artifacts_test",
+    size = "small",
+    srcs = ["MavenArtifactsTest.java"],
+    args = ["$(rootpath %s)" % target for target in _MAVEN_FILES],
+    data = _MAVEN_FILES,
+    main_class = "com.example.playground.helloworld.MavenArtifactsTest",
+    use_testrunner = False,
+)

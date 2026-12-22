@@ -1,0 +1,25 @@
+load("//tools/bazelbuild:rules_maven.bzl", "java_grpc_export", "java_proto_export")
+
+package(default_visibility = ["//javatests/com/example/playground/helloworld:__pkg__"])
+
+_VERSION = "0.1.0"
+
+_MESSAGES = [
+    "//protobuf/com/example/playground/helloworld/common/proto:delivery_proto_java",
+    "//protobuf/com/example/playground/helloworld/common/proto:person_proto_java",
+    "//protobuf/com/example/playground/helloworld/core/proto:greeter_proto_java",
+    "//protobuf/com/example/playground/helloworld/core/proto:greeting_proto_java",
+]
+
+java_proto_export(
+    name = "helloworld_proto",
+    maven_coordinates = "com.example:helloworld-proto:" + _VERSION,
+    messages = _MESSAGES,
+)
+
+java_grpc_export(
+    name = "helloworld_grpc",
+    maven_coordinates = "com.example:helloworld-grpc:" + _VERSION,
+    proto_export = ":helloworld_proto",
+    stubs = ["//protobuf/com/example/playground/helloworld/core/proto:greeter_proto_java_grpc"],
+)

@@ -1,0 +1,15 @@
+syntax = "proto3";
+
+package com.example.playground.diamond.a.proto;
+
+import "protobuf/com/example/playground/diamond/common/proto/common.proto";
+
+option go_package = "example.com/env/gen/go/playground/diamond/apb";
+option java_multiple_files = true;
+option java_package = "com.example.playground.diamond.a.proto";
+
+// A 1.4.0, built against the original Common API.
+message A {
+  // Shared payload.
+  com.example.playground.diamond.common.proto.Common common = 1;
+}

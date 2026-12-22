@@ -1,7 +1,11 @@
-load("//tools/bazelbuild:rules_java.bzl", "java_library")
+load("//tools/bazelbuild:rules_java.bzl", "PROTOBUF_JAVA_VERSION", "java_library")
+
+# Match the grpc-java release archive in MODULE.bazel.
+_GRPC_VERSION = "1.86.0"
 
 java_library(
     name = "grpc_api",
+    tags = ["maven_coordinates=io.grpc:grpc-api:" + _GRPC_VERSION],
     visibility = ["//visibility:public"],
     exports = ["@grpc-java//api"],
 )
@@ -13,7 +17,15 @@ java_library(
 )
 
 java_library(
+    name = "grpc_protobuf",
+    tags = ["maven_coordinates=io.grpc:grpc-protobuf:" + _GRPC_VERSION],
+    visibility = ["//visibility:public"],
+    exports = ["@grpc-java//protobuf"],
+)
+
+java_library(
     name = "grpc_stub",
+    tags = ["maven_coordinates=io.grpc:grpc-stub:" + _GRPC_VERSION],
     visibility = ["//visibility:public"],
     exports = ["@grpc-java//stub"],
 )
@@ -21,6 +33,7 @@ java_library(
 # Export the same runtime that java_proto_library uses.
 java_library(
     name = "protobuf",
+    tags = ["maven_coordinates=com.google.protobuf:protobuf-java:" + PROTOBUF_JAVA_VERSION],
     visibility = ["//visibility:public"],
     exports = ["@protobuf//:protobuf_java"],
 )

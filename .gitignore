@@ -7,6 +7,7 @@
 /generated/
 /build/
 /out/
+/examples/maven-consumer/**/target/
 *.pb.go
 *.class
 *.jar

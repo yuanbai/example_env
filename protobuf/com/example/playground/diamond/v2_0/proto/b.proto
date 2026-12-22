@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+package com.example.playground.diamond.b.proto;
+
+import "protobuf/com/example/playground/diamond/common/proto/common.proto";
+
+option go_package = "example.com/env/gen/go/playground/diamond/bpb";
+option java_multiple_files = true;
+option java_package = "com.example.playground.diamond.b.proto";
+
+// B 3.0.0, compiled against Common 2.0.0.
+message B {
+  // Shared payload.
+  com.example.playground.diamond.common.proto.Common common = 1;
+
+  // Added in B 2.3.0.
+  string description = 2;
+}
