@@ -3,6 +3,7 @@ module example.com/env
 go 1.27.5
 
 require (
+	golang.org/x/mod v0.44.0
 	google.golang.org/grpc v1.86.0
 	google.golang.org/grpc/cmd/protoc-gen-go-grpc v1.6.2
 	google.golang.org/protobuf v1.36.12

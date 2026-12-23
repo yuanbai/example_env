@@ -186,6 +186,90 @@ mvn -f examples/maven-consumer/pom.xml -pl diamond -Pb-first \
     -Dmaven.repo.local="$(mktemp -d)" clean verify
 ```
 
+## Publish generated Go modules locally
+
+Each generated Go package owns one module. The module path matches its existing
+Go import path. The [Hello World exports](protobuf/com/example/playground/helloworld/BUILD.bazel)
+use the prefix `example.com/env/gen/go/playground/helloworld/` and version `v0.1.0`.
+
+| Module | Generated sources | Direct dependencies |
+| --- | --- | --- |
+| `commonpb` | Person and Delivery | Protobuf |
+| `greetingpb` | Greeting | commonpb and Protobuf |
+| `greeterpb` | Request and batch messages, Greeter client and server | greetingpb, Protobuf and gRPC |
+
+Run from the repository root. The first command only builds archives. The
+second publishes locally. The third publishes and runs the independent tests.
+
+```sh
+bazel build //protobuf/com/example/playground:go_modules
+tools/go/publish_local.sh
+tools/go/publish_local.sh --verify
+```
+
+The [export rule](tools/bazelbuild/rules_go_module.bzl) takes a generated Go
+library, a stable version and the direct exports in `module_deps`. Each dependency
+must match the exact Go library used by the generator. The
+[packager](go/com/example/tool/gomodulepublisher) takes runtime pins and the Go
+version from the root `go.mod`. Each ZIP contains only that package's generated
+sources and its own `go.mod`. Add top-level exports to the
+[release group](protobuf/com/example/playground/BUILD.bazel) to include their
+transitive releases in the local proxy.
+
+The publisher writes `@v/list`, `.info`, `.mod` and `.zip` files under the ignored
+`out/go-proxy/` directory. Identical releases can be published again. If the
+archive or manifest changes, bump the version and update dependent releases
+and consumer checksums. Commit the consumer manifests and sums. Keep generated
+sources, archives and proxy data out of Git.
+
+### Verify independent Go consumers
+
+`--verify` uses Bazel's Go SDK to download the pinned public runtimes to a
+temporary cache. It then runs the [standalone modules](examples/go-consumer)
+outside the checkout with a fresh module cache, `GOWORK=off`, no replacements
+and only file proxies. It verifies module checksums, round-trips a nested
+message without gRPC, and exercises unary, server-streaming, client-streaming
+and bidirectional calls over loopback.
+
+With Go 1.27.5 installed, run the samples directly after publishing. The
+first download fills your cache with the public dependencies. The subshell
+keeps the local settings scoped to this run.
+
+```sh
+(
+    set -e
+    export GOWORK=off GOTOOLCHAIN=local
+    go mod download
+    export GOPROXY="file://$PWD/out/go-proxy"
+    export GONOPROXY=none GONOSUMDB=example.com/env/gen/go
+    for project in messages grpc diamond; do
+        (cd "examples/go-consumer/$project" && go test -mod=readonly -count=1 ./...)
+    done
+)
+```
+
+### Go diamond dependency
+
+The [diamond consumer](examples/go-consumer/diamond) imports A and B. A
+`v1.4.0` requires C `v1.2.0`. Each verification case starts without a requirement
+on C. Go's minimal version selection picks the highest version requested for
+the same module path and records it as indirect. This relies on backward
+compatibility within the major version. The test passes the same generated
+Common between A and B and round-trips the field added in C `v1.5.0`.
+
+| Go B release | C required by B | Verified result |
+| --- | --- | --- |
+| `v1.7.0` | `v1.2.0` | C stays at `v1.2.0` even with a newer version available |
+| `v1.8.0` | `v1.5.0` | C resolves to `v1.5.0` in both dependency orders |
+| `bpb/v2` at `v2.0.0` | `commonpb/v2` at `v2.0.0` | The verifier rejects mixed C majors before linking |
+
+The Go fixtures use their own B versions so compatible releases share one
+import path. Go permits separate `/v2` modules to coexist with v1. These
+fixtures retain identical Protobuf descriptor names, so the verifier uses
+the publisher's `check` command on the selected generated module paths.
+Applications combining independently published releases need the same
+check if they reuse descriptor names across major versions.
+
 ## Toolchains and dependencies
 
 | Component | Selection |
@@ -199,6 +283,7 @@ mvn -f examples/maven-consumer/pom.xml -pl diamond -Pb-first \
 | gRPC Go | `google.golang.org/grpc` v1.86.0 with `protoc-gen-go-grpc` v1.6.2 |
 | Maven resolution | `rules_jvm_external` 7.3 with `maven_install.json` |
 | Go module resolution | Gazelle 0.55.0, with hand-maintained BUILD files |
+| Go module packaging | `golang.org/x/mod` v0.44.0 for manifests, versions and ZIPs |
 | Bazel formatting | `buildifier_prebuilt` 10.3.0.2 |
 | macOS toolchain | `apple_support` 2.14.0 for compatibility with `rules_cc` 0.2.31 |
 

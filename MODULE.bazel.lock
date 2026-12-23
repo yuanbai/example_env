@@ -621,6 +621,11 @@
       ],
       "required_mod_files_v1": [
         {
+          "importpath": "golang.org/x/mod",
+          "sha256": "99762ba2501916251ad6e92d856a611eb05137611a928a354fc0d1cc5f8f1bd3",
+          "version": "v0.44.0"
+        },
+        {
           "importpath": "google.golang.org/grpc",
           "sha256": "3e7f38564bf228902ed215bf57ae448c5c40ee22ba66eb2961a8d44b85fa4375",
           "version": "v1.86.0"

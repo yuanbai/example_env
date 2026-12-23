@@ -1,3 +1,4 @@
+load("//tools/bazelbuild:rules_go_module.bzl", "go_module_export")
 load("//tools/bazelbuild:rules_maven.bzl", "java_proto_export")
 load("//tools/bazelbuild:rules_proto.bzl", "proto_library")
 
@@ -7,7 +8,9 @@ package(default_visibility = ["//protobuf/com/example/playground/diamond/a/proto
 proto_library(
     name = "common_proto",
     srcs = ["common.proto"],
+    gen_go = True,
     gen_java = True,
+    go_importpath = "example.com/env/gen/go/playground/diamond/commonpb",
     import_prefix = "protobuf/com/example/playground/diamond/common/proto",
     strip_import_prefix = "",
     visibility = ["//protobuf/com/example/playground/diamond:__subpackages__"],
@@ -22,7 +25,10 @@ java_proto_export(
 proto_library(
     name = "b_proto",
     srcs = ["b.proto"],
+    gen_go = True,
     gen_java = True,
+    go_deps = [":common_proto_go"],
+    go_importpath = "example.com/env/gen/go/playground/diamond/bpb",
     import_prefix = "protobuf/com/example/playground/diamond/b/proto",
     strip_import_prefix = "",
     deps = [":common_proto"],
@@ -33,4 +39,18 @@ java_proto_export(
     maven_coordinates = "com.example:b-proto:2.2.0",
     messages = [":b_proto_java"],
     proto_deps = [":common"],
+)
+
+go_module_export(
+    name = "commonpb",
+    library = ":common_proto_go",
+    version = "v1.2.0",
+)
+
+go_module_export(
+    name = "bpb",
+    library = ":b_proto_go",
+    module_deps = [":commonpb"],
+    version = "v1.7.0",
+    visibility = ["//protobuf/com/example/playground:__pkg__"],
 )

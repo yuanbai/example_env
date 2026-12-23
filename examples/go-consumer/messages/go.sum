@@ -1,0 +1,6 @@
+example.com/env/gen/go/playground/helloworld/commonpb v0.1.0 h1:OrIEZXdBUxkiYdkUu5X9oBbVHOkyGFurS3rtkAPkM6Q=
+example.com/env/gen/go/playground/helloworld/commonpb v0.1.0/go.mod h1:JtZDUHYmaDEhNj06FBLVxVHOWmh61fCg0T+CjDbB4yk=
+example.com/env/gen/go/playground/helloworld/greetingpb v0.1.0 h1:24C40jDZdOBNrYRQONJa5JtENB5fhrnMlKQDW4gDq7A=
+example.com/env/gen/go/playground/helloworld/greetingpb v0.1.0/go.mod h1:aRBeYJ2c7ZqKaFJX5dR8/lsrhBIm4Wv10QsU3fzTqVY=
+google.golang.org/protobuf v1.36.12 h1:pJOKDDOyeXErUroCihFAd5LQuwXBSpVnKGrj5o/fwxc=
+google.golang.org/protobuf v1.36.12/go.mod h1:HTf+CrKn2C3g5S8VImy6tdcUvCska2kB7j23XfzDpco=

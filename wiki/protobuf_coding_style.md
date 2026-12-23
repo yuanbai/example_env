@@ -12,6 +12,12 @@ Match `package` and `java_package` to the path below `protobuf/` and set
 `java_multiple_files = true`. Set `go_package` to the full Go import path
 under `example.com/env/gen/go/`, ending in a descriptive package name such
 as `greetingpb`. The corresponding Bazel import path must agree.
+For a separately published module at major version 2 or higher, include
+the semantic import suffix in both paths. For example, use
+`example.com/env/gen/go/playground/diamond/commonpb/v2;commonpb` in
+`go_package` and the path through `/v2` in `go_importpath`. The name after
+the semicolon keeps the generated package name stable. See the
+[local Go publishing guide](../README.md#publish-generated-go-modules-locally).
 
 ## Single-file Go package
 

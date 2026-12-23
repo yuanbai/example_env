@@ -1,0 +1,11 @@
+# Each export contributes its own release and all transitive module releases.
+filegroup(
+    name = "go_modules",
+    srcs = [
+        "//protobuf/com/example/playground/diamond/a/proto:apb",
+        "//protobuf/com/example/playground/diamond/v1_2/proto:bpb",
+        "//protobuf/com/example/playground/diamond/v1_5/proto:bpb",
+        "//protobuf/com/example/playground/diamond/v2_0/proto:bpb",
+        "//protobuf/com/example/playground/helloworld:greeterpb",
+    ],
+)

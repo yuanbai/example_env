@@ -1,0 +1,29 @@
+load("//tools/bazelbuild:rules_go.bzl", "go_binary", "go_library", "go_test")
+
+go_library(
+    name = "gomodulepublisher",
+    srcs = [
+        "main.go",
+        "pack.go",
+        "proxy.go",
+    ],
+    importpath = "example.com/env/go/com/example/tool/gomodulepublisher",
+    deps = [
+        "//third_party/go:modfile",
+        "//third_party/go:module",
+        "//third_party/go:modzip",
+        "//third_party/go:semver",
+    ],
+)
+
+go_binary(
+    name = "gomodulepublisher_main",
+    embed = [":gomodulepublisher"],
+    visibility = ["//visibility:public"],
+)
+
+go_test(
+    name = "gomodulepublisher_test",
+    srcs = ["publisher_test.go"],
+    embed = [":gomodulepublisher"],
+)

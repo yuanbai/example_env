@@ -4,7 +4,7 @@ package com.example.playground.diamond.b.proto;
 
 import "protobuf/com/example/playground/diamond/common/proto/common.proto";
 
-option go_package = "example.com/env/gen/go/playground/diamond/bpb";
+option go_package = "example.com/env/gen/go/playground/diamond/bpb/v2;bpb";
 option java_multiple_files = true;
 option java_package = "com.example.playground.diamond.b.proto";
 

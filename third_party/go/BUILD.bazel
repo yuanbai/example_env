@@ -11,6 +11,30 @@ alias(
 )
 
 alias(
+    name = "modfile",
+    actual = "@org_golang_x_mod//modfile",
+    visibility = ["//visibility:public"],
+)
+
+alias(
+    name = "module",
+    actual = "@org_golang_x_mod//module",
+    visibility = ["//visibility:public"],
+)
+
+alias(
+    name = "modzip",
+    actual = "@org_golang_x_mod//zip",
+    visibility = ["//visibility:public"],
+)
+
+alias(
+    name = "semver",
+    actual = "@org_golang_x_mod//semver",
+    visibility = ["//visibility:public"],
+)
+
+alias(
     name = "protobuf",
     actual = "@org_golang_google_protobuf//proto",
     visibility = ["//visibility:public"],

@@ -1,3 +1,4 @@
+load("//tools/bazelbuild:rules_go_module.bzl", "go_module_export")
 load("//tools/bazelbuild:rules_maven.bzl", "java_grpc_export", "java_proto_export")
 
 package(default_visibility = ["//javatests/com/example/playground/helloworld:__pkg__"])
@@ -22,4 +23,25 @@ java_grpc_export(
     maven_coordinates = "com.example:helloworld-grpc:" + _VERSION,
     proto_export = ":helloworld_proto",
     stubs = ["//protobuf/com/example/playground/helloworld/core/proto:greeter_proto_java_grpc"],
+)
+
+go_module_export(
+    name = "commonpb",
+    library = "//protobuf/com/example/playground/helloworld/common/proto:common_proto_go",
+    version = "v" + _VERSION,
+)
+
+go_module_export(
+    name = "greetingpb",
+    library = "//protobuf/com/example/playground/helloworld/core/proto:greeting_proto_go",
+    module_deps = [":commonpb"],
+    version = "v" + _VERSION,
+)
+
+go_module_export(
+    name = "greeterpb",
+    library = "//protobuf/com/example/playground/helloworld/core/proto:greeter_proto_go",
+    module_deps = [":greetingpb"],
+    version = "v" + _VERSION,
+    visibility = ["//protobuf/com/example/playground:__pkg__"],
 )

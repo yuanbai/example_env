@@ -1,11 +1,14 @@
 load("//tools/bazelbuild:rules_buildifier.bzl", "buildifier")
 
+exports_files(["go.mod"])
+
 buildifier(
     name = "format",
     exclude_patterns = [
         "./.git/*",
         "./.bazelbsp/*",
         "./bazel-*",
+        "./out/*",
         "./MODULE.bazel.lock",
     ],
     lint_mode = "warn",
