@@ -5,7 +5,10 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"net/url"
 	"os"
+	"path/filepath"
+	"strings"
 )
 
 type paths []string
@@ -15,6 +18,12 @@ func (p *paths) String() string { return fmt.Sprint(*p) }
 func (p *paths) Set(s string) error {
 	*p = append(*p, s)
 	return nil
+}
+
+func proxyURL(path string) string {
+	u := url.URL{Scheme: "file", Path: filepath.ToSlash(path)}
+	// Commas are valid URL path characters but separate entries in GOPROXY.
+	return strings.ReplaceAll(u.String(), ",", "%2C")
 }
 
 func main() {
@@ -39,6 +48,9 @@ func main() {
 			log.Fatal("usage: publish LOCAL_DIRECTORY RELEASE...")
 		}
 		err = publish(os.Args[2], os.Args[3:])
+		if err == nil {
+			fmt.Println("Local Go proxy:", proxyURL(os.Args[2]))
+		}
 	case "check":
 		err = checkMajors(os.Args[2:])
 	default:

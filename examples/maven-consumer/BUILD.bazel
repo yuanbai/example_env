@@ -1,0 +1,19 @@
+# These files are inputs to an isolated Maven build.
+filegroup(
+    name = "sources",
+    testonly = True,
+    srcs = [
+        "diamond/pom.xml",
+        "diamond/src/main/java/com/example/consumer/Combine.java",
+        "diamond/src/test/java/com/example/consumer/DiamondTest.java",
+        "diamond/src/test/java/com/example/consumer/PublicationTest.java",
+        "grpc/pom.xml",
+        "grpc/src/main/java/com/example/consumer/Echo.java",
+        "grpc/src/test/java/com/example/consumer/GrpcTest.java",
+        "messages/pom.xml",
+        "messages/src/main/java/com/example/consumer/Greetings.java",
+        "messages/src/test/java/com/example/consumer/MessagesTest.java",
+        "pom.xml",
+    ],
+    visibility = ["//protobuf/com/example/playground:__pkg__"],
+)

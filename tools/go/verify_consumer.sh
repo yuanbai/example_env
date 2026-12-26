@@ -1,28 +1,14 @@
 #!/usr/bin/env bash
-# Publish exclusively to the ignored file proxy in this checkout.
+# Exercise the published modules using standalone Go projects in the test sandbox.
 set -euo pipefail
 
-if [[ $# -gt 1 || ( $# -eq 1 && $1 != --verify ) ]]; then
-    echo "Usage: $0 [--verify]" >&2
-    exit 2
-fi
-
-cd "$(dirname "$0")/../.."
-repo="$(pwd -P)/out/go-proxy"
-bundle=//protobuf/com/example/playground:go_modules
-tool=//go/com/example/tool/gomodulepublisher:gomodulepublisher_main
-bazel build --lockfile_mode=error "$bundle" "$tool"
-exec_root=$(bazel info execution_root)
-outputs() {
-    bazel cquery --lockfile_mode=error --noshow_progress --output=files "config($1, target)"
-}
-publisher="$exec_root/$(outputs "$tool")"
-paths=$(outputs "$bundle")
-releases=()
-while IFS= read -r path; do
-    releases+=("$exec_root/$path")
-done <<< "$paths"
-"$publisher" publish "$repo" "${releases[@]}"
+go="$GOROOT/bin/go"
+work="$TEST_TMPDIR/go-consumer"
+mkdir -p "$work/public" "$work/home" "$work/tmp"
+export HOME="$work/home" GOTMPDIR="$work/tmp" GOPATH="$work/gopath" GOCACHE="$work/build-cache"
+export GOMODCACHE="$work/module-cache"
+export GOENV=off GOWORK=off GOTOOLCHAIN=local GOFLAGS=-modcacherw CGO_ENABLED=0
+export GOPRIVATE= GONOPROXY=none GONOSUMDB=example.com/env/gen/go GOSUMDB=sum.golang.org
 
 file_url() {
     local path=${1//%/%25}
@@ -32,32 +18,21 @@ file_url() {
     path=${path//|/%7C}
     printf 'file://%s' "${path// /%20}"
 }
-proxy=$(file_url "$repo")
-echo "Local Go proxy: $proxy"
-if [[ $# -eq 0 ]]; then
-    exit 0
-fi
 
-# Cache only pinned public dependencies before isolating the consumers.
-goroot=$(bazel run --lockfile_mode=error --noshow_progress @rules_go//go -- env GOROOT)
-go="$goroot/bin/go"
-work=$(mktemp -d "${TMPDIR:-/tmp}/example-go.XXXXXXXX")
-trap 'chmod -R u+w "$work" && rm -rf -- "$work"' EXIT
-export GOENV=off GOWORK=off GOTOOLCHAIN=local GOFLAGS= GOPRIVATE= GONOPROXY=none
-export GOROOT="$goroot"
-export GONOSUMDB=example.com/env/gen/go GOSUMDB=sum.golang.org
-mkdir "$work/public"
-cp go.mod go.sum "$work/public/"
+# Seed the empty test cache once, exclusively with the public runtime modules.
+cp -L "$ROOT_GO_MOD" "$ROOT_GO_SUM" "$work/public/"
 (
     cd "$work/public"
-    "$go" mod edit -droprequire=golang.org/x/mod -droprequire=google.golang.org/grpc/cmd/protoc-gen-go-grpc
-    GOPROXY=https://proxy.golang.org GOMODCACHE="$work/public-cache" "$go" mod download
+    export GOPROXY=https://proxy.golang.org
+    "$go" mod download google.golang.org/grpc google.golang.org/protobuf \
+        google.golang.org/genproto/googleapis/rpc golang.org/x/net golang.org/x/sys golang.org/x/text
 )
+cmp "$ROOT_GO_SUM" "$work/public/go.sum"
 
-# No public proxy or VCS fallback for generated modules, even on a cache miss.
-export GOPROXY="$proxy,$(file_url "$work/public-cache/cache/download")"
-export GOMODCACHE="$work/cache"
-cp -R examples/go-consumer "$work/consumer"
+# Resolve all remaining dependencies through the freshly staged file proxy.
+export GOPROXY="$(file_url "$LOCAL_PUBLISH_ROOT/go-proxy")"
+cp -RL "$CONSUMER_DIR" "$work/consumer"
+chmod -R u+w "$work/consumer"
 for project in messages grpc diamond; do
     (
         cd "$work/consumer/$project"
@@ -75,7 +50,8 @@ for project in messages grpc diamond; do
             fi
         fi
     )
-    cmp "examples/go-consumer/$project/go.sum" "$work/consumer/$project/go.sum"
+    cmp "$CONSUMER_DIR/$project/go.mod" "$work/consumer/$project/go.mod"
+    cmp "$CONSUMER_DIR/$project/go.sum" "$work/consumer/$project/go.sum"
 done
 
 # Recreate the graph from A and B alone for each case. A previous run's
@@ -116,14 +92,14 @@ verify_diamond() {
         modules+=("$path")
     done < "$work/selected"
     if [[ $c != "$common" ]]; then
-        if "$publisher" check "${modules[@]}" > "$work/rejection" 2>&1; then
+        if "$GO_PUBLISHER" check "${modules[@]}" > "$work/rejection" 2>&1; then
             echo "Unexpected success with incompatible C majors" >&2
             exit 1
         fi
         grep -Fx "incompatible schema majors: $common and $c" "$work/rejection"
         return
     fi
-    "$publisher" check "${modules[@]}"
+    "$GO_PUBLISHER" check "${modules[@]}"
     local selected
     selected=$("$go" list -m -f '{{.Version}}' "$common")
     echo "Diamond $order with B $b_version selected C $selected"

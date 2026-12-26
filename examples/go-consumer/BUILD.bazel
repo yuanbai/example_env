@@ -1,0 +1,16 @@
+filegroup(
+    name = "sources",
+    testonly = True,
+    srcs = [
+        "diamond/diamond_test.go",
+        "diamond/go.mod",
+        "diamond/go.sum",
+        "grpc/go.mod",
+        "grpc/go.sum",
+        "grpc/grpc_test.go",
+        "messages/go.mod",
+        "messages/go.sum",
+        "messages/messages_test.go",
+    ],
+    visibility = ["//protobuf/com/example/playground:__pkg__"],
+)

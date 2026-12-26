@@ -122,32 +122,54 @@ type metadata struct {
 	Time    time.Time
 }
 
-func (r release) install(repo string) error {
+type installation struct {
+	release
+	dir     string
+	missing []string
+}
+
+// Check every immutable file in the batch under the proxy lock before any
+// release becomes visible. Keep only paths in memory between the two passes.
+func (r release) prepare(repo string) (installation, error) {
 	escaped, err := module.EscapePath(r.id.Path)
 	if err != nil {
-		return err
+		return installation{}, err
 	}
-	dir := filepath.Join(repo, filepath.FromSlash(escaped), "@v")
-	if err := os.MkdirAll(dir, 0755); err != nil {
-		return err
-	}
-	version := r.id.Version
-	dest := filepath.Join(dir, version)
+	plan := installation{release: r, dir: filepath.Join(repo, filepath.FromSlash(escaped), "@v")}
+	dest := filepath.Join(plan.dir, r.id.Version)
 	for _, suffix := range []string{".mod", ".zip"} {
+		existing, err := os.ReadFile(dest + suffix)
+		if os.IsNotExist(err) {
+			plan.missing = append(plan.missing, suffix)
+			continue
+		}
+		if err != nil {
+			return installation{}, err
+		}
 		content, err := os.ReadFile(r.base + suffix)
+		if err != nil {
+			return installation{}, err
+		}
+		if !bytes.Equal(existing, content) {
+			return installation{}, fmt.Errorf("%s: immutable release differs, bump the version", r.id.String())
+		}
+	}
+	return plan, nil
+}
+
+func (p installation) install() error {
+	if err := os.MkdirAll(p.dir, 0755); err != nil {
+		return err
+	}
+	version := p.id.Version
+	dest := filepath.Join(p.dir, version)
+	for _, suffix := range p.missing {
+		content, err := os.ReadFile(p.base + suffix)
 		if err != nil {
 			return err
 		}
-		existing, err := os.ReadFile(dest + suffix)
-		switch {
-		case os.IsNotExist(err):
-			if err := writeAtomic(dest+suffix, content); err != nil {
-				return err
-			}
-		case err != nil:
+		if err := writeAtomic(dest+suffix, content); err != nil {
 			return err
-		case !bytes.Equal(existing, content):
-			return fmt.Errorf("%s: immutable release differs, bump the version", r.id.String())
 		}
 	}
 	if _, err := os.Stat(dest + ".info"); os.IsNotExist(err) {
@@ -162,7 +184,7 @@ func (r release) install(repo string) error {
 		return err
 	}
 	// Advertise the release only after all three files exist.
-	list := filepath.Join(dir, "list")
+	list := filepath.Join(p.dir, "list")
 	data, err := os.ReadFile(list)
 	if err != nil && !os.IsNotExist(err) {
 		return err
@@ -175,7 +197,7 @@ func (r release) install(repo string) error {
 			return err
 		}
 	}
-	fmt.Println(r.id.String())
+	fmt.Println(p.id.String())
 	return nil
 }
 
@@ -193,7 +215,7 @@ func publish(repo string, dirs []string) error {
 	defer os.Remove(lock)
 
 	seen := map[module.Version]bool{}
-	var releases []release
+	var plans []installation
 	for _, dir := range dirs {
 		r, err := readRelease(dir)
 		if err != nil {
@@ -206,10 +228,14 @@ func publish(repo string, dirs []string) error {
 		if err := r.validateZip(); err != nil {
 			return err
 		}
-		releases = append(releases, r)
+		plan, err := r.prepare(repo)
+		if err != nil {
+			return err
+		}
+		plans = append(plans, plan)
 	}
-	for _, r := range releases {
-		if err := r.install(repo); err != nil {
+	for _, plan := range plans {
+		if err := plan.install(); err != nil {
 			return err
 		}
 	}

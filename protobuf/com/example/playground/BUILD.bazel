@@ -1,3 +1,27 @@
+load("//tools/bazelbuild:rules_artifacts.bzl", "go_consumer_test", "maven_consumer_test", "publish_all_local")
+load("//tools/bazelbuild:rules_go_module.bzl", "go_publish_local")
+load("//tools/bazelbuild:rules_maven.bzl", "maven_artifacts", "maven_publish_local")
+
+package(default_visibility = ["//:__pkg__"])
+
+# The last publication for each Maven artifact becomes its latest release.
+_MAVEN_PUBLISHERS = [
+    "//protobuf/com/example/playground/helloworld:helloworld_proto.publish",
+    "//protobuf/com/example/playground/helloworld:helloworld_grpc.publish",
+    "//protobuf/com/example/playground/diamond/v1_2/proto:common.publish",
+    "//protobuf/com/example/playground/diamond/v1_2/proto:b.publish",
+    "//protobuf/com/example/playground/diamond/v1_5/proto:common.publish",
+    "//protobuf/com/example/playground/diamond/v1_5/proto:b.publish",
+    "//protobuf/com/example/playground/diamond/v2_0/proto:common.publish",
+    "//protobuf/com/example/playground/diamond/v2_0/proto:b.publish",
+    "//protobuf/com/example/playground/diamond/a/proto:a.publish",
+]
+
+maven_artifacts(
+    name = "maven_artifacts",
+    publishers = _MAVEN_PUBLISHERS,
+)
+
 # Each export contributes its own release and all transitive module releases.
 filegroup(
     name = "go_modules",
@@ -8,4 +32,40 @@ filegroup(
         "//protobuf/com/example/playground/diamond/v2_0/proto:bpb",
         "//protobuf/com/example/playground/helloworld:greeterpb",
     ],
+)
+
+maven_publish_local(
+    name = "publish_maven_local",
+    publishers = _MAVEN_PUBLISHERS,
+)
+
+go_publish_local(
+    name = "publish_go_local",
+    modules = ":go_modules",
+)
+
+publish_all_local(
+    name = "publish_local",
+    publishers = [
+        ":publish_go_local",
+        ":publish_maven_local",
+    ],
+)
+
+maven_consumer_test(
+    name = "maven_consumer_test",
+    size = "large",
+    publisher = ":publish_maven_local",
+    sources = "//examples/maven-consumer:sources",
+    tags = ["requires-network"],
+    verifier = "//tools/maven:verify_consumer.sh",
+)
+
+go_consumer_test(
+    name = "go_consumer_test",
+    size = "large",
+    publisher = ":publish_go_local",
+    sources = "//examples/go-consumer:sources",
+    tags = ["requires-network"],
+    verifier = "//tools/go:verify_consumer.sh",
 )

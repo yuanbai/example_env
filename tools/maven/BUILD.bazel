@@ -1,0 +1,4 @@
+exports_files(
+    ["verify_consumer.sh"],
+    visibility = ["//protobuf/com/example/playground:__pkg__"],
+)

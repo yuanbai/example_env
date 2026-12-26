@@ -26,4 +26,5 @@ go_test(
     name = "gomodulepublisher_test",
     srcs = ["publisher_test.go"],
     embed = [":gomodulepublisher"],
+    visibility = ["//:__pkg__"],
 )

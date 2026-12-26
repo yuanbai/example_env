@@ -30,6 +30,20 @@ java_library(
     exports = ["@grpc-java//stub"],
 )
 
+alias(
+    name = "maven_distribution",
+    testonly = True,
+    actual = "@apache_maven//:distribution",
+    visibility = ["//protobuf/com/example/playground:__pkg__"],
+)
+
+alias(
+    name = "maven_executable",
+    testonly = True,
+    actual = "@apache_maven//:bin/mvn",
+    visibility = ["//protobuf/com/example/playground:__pkg__"],
+)
+
 # Export the same runtime that java_proto_library uses.
 java_library(
     name = "protobuf",

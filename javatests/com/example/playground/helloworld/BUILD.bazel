@@ -68,4 +68,5 @@ java_test(
     data = _MAVEN_FILES,
     main_class = "com.example.playground.helloworld.MavenArtifactsTest",
     use_testrunner = False,
+    visibility = ["//:__pkg__"],
 )

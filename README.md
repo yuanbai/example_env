@@ -89,6 +89,43 @@ Each streaming method runs with repeated and Unicode names and again with
 empty input. Both clients compare complete messages, including the nested
 recipient and nanosecond timestamp. No running service is required.
 
+## Build, verify and publish locally
+
+Run from the checkout root. These commands build the artifacts, test them
+from independent projects, then publish to the ignored `out/` directory.
+
+```sh
+bazel build //:artifacts
+bazel test //:artifact_tests
+bazel run //:publish_local
+```
+
+| Scope | Build | Verify | Publish locally |
+| --- | --- | --- | --- |
+| Both | `//:artifacts` | `//:artifact_tests` | `//:publish_local` |
+| Maven | `//:maven_artifacts` | `//:maven_consumer_tests` | `//:publish_maven_local` |
+| Go | `//:go_modules` | `//:go_consumer_tests` | `//:publish_go_local` |
+
+The [release targets](protobuf/com/example/playground/BUILD.bazel) declare
+the publications once. Bazel supplies the files and tools to the publishers
+and [consumer tests](tools/bazelbuild/rules_artifacts.bzl) through runfiles.
+The combined build currently produces nine Maven releases and ten Go module
+releases, including the diamond fixtures.
+
+Tests use the same publishers as `bazel run`, each with an empty repository
+under `TEST_TMPDIR`. They leave `out/` untouched. The independent consumers
+use native Maven and Go resolution with their own scratch caches. Bazel
+supplies JDK 25, the Go SDK and Apache Maven. The tests need Bash, loopback
+networking and access to Maven Central and the Go public module proxy.
+`bazel test //...` includes these tests. For a quick check that skips the
+network-dependent consumers, use `bazel test --test_tag_filters=-requires-network //...`.
+
+Publishing is a separate, explicit step. Use
+`bazel test //:artifact_tests && bazel run //:publish_local` to publish only
+after verification succeeds. The combined publisher runs Go first, then
+Maven. Each publisher writes to a local filesystem directory. Neither
+requires registry credentials.
+
 ## Publish Java libraries locally
 
 The [component BUILD file](protobuf/com/example/playground/helloworld/BUILD.bazel)
@@ -100,30 +137,28 @@ Bazel module version. Both artifacts for this component share `_VERSION`.
 | `com.example:helloworld-proto:0.1.0` | Messages from all four schemas, with `protobuf-java` 4.37.1 |
 | `com.example:helloworld-grpc:0.1.0` | Service stubs, with the matching message artifact and gRPC API, Protobuf and stub libraries 1.86.0 |
 
-Run either command from the checkout root. The second also verifies consumption.
-
 ```sh
-tools/maven/publish_local.sh
-tools/maven/publish_local.sh --verify
+bazel build //:maven_artifacts
+bazel test //:maven_consumer_tests
+bazel run //:publish_maven_local
 ```
 
-The script checks the greeting JARs and POMs, then publishes both artifacts
-and the diamond fixtures below with checksums under `out/maven-repo/com/example/`. It sets
-the destination to a local file URL even if `MAVEN_REPO` is already set.
-Publishing the same version again replaces its local files. Normal Bazel
-builds and tests do not publish anything.
+The Maven rule collects each POM, JAR and sources JAR from the corresponding
+`.publish` target. It publishes releases sequentially, oldest first for each
+artifact, to preserve shared version metadata. The publisher overrides
+`MAVEN_REPO` with a file URL, disables signing and writes artifacts and
+checksums under `out/maven-repo/com/example/`. Publishing an existing Maven
+version replaces its local files.
 
-`--verify` copies the [independent Maven consumer](examples/maven-consumer)
-to a temporary directory and runs `clean verify` with a fresh dependency
-cache. It uses Bazel's remote JDK 25 and downloads Apache Maven 3.10.3
-with a pinned SHA-512 checksum. This requires Bash, curl, shasum, tar and
-network access for Maven Central. The message module checks serialization
-without gRPC. The gRPC module resolves the messages transitively and tests
+The suite checks the greeting JARs and POMs, then runs `clean verify` in
+a temporary copy of the [independent Maven consumer](examples/maven-consumer).
+The message module checks serialization without gRPC. The gRPC module
+resolves the messages transitively and tests
 unary and all three streaming modes over loopback with a test-only transport.
 
 With a separate Maven installation and JDK 25, you can run the consumer
 directly after publishing. Pass the file repository URL printed by the
-script. A fresh Maven cache avoids stale copies of a republished version.
+publisher. A fresh Maven cache avoids stale copies of a republished version.
 
 ```sh
 mvn -f examples/maven-consumer/pom.xml \
@@ -175,7 +210,7 @@ The incompatible 2.0.0 release is a negative test fixture.
 | 2.2.0 | 1.2.0 | 1.5.0 | Unrequested upgrade rejected |
 | 3.0.0 | 2.0.0 | 1.5.0 or 2.0.0 | Mixed majors rejected |
 
-`tools/maven/publish_local.sh --verify` runs the entire matrix in a
+`bazel test //:maven_consumer_tests` runs the entire matrix in a
 temporary copy with a new Maven cache. Each negative case must fail for
 the expected reason. To run the mixed-version case with B first after
 publishing, use JDK 25 and Maven from the checkout root.
@@ -198,18 +233,16 @@ use the prefix `example.com/env/gen/go/playground/helloworld/` and version `v0.1
 | `greetingpb` | Greeting | commonpb and Protobuf |
 | `greeterpb` | Request and batch messages, Greeter client and server | greetingpb, Protobuf and gRPC |
 
-Run from the repository root. The first command only builds archives. The
-second publishes locally. The third publishes and runs the independent tests.
-
 ```sh
-bazel build //protobuf/com/example/playground:go_modules
-tools/go/publish_local.sh
-tools/go/publish_local.sh --verify
+bazel build //:go_modules
+bazel test //:go_consumer_tests
+bazel run //:publish_go_local
 ```
 
 The [export rule](tools/bazelbuild/rules_go_module.bzl) takes a generated Go
 library, a stable version and the direct exports in `module_deps`. Each dependency
-must match the exact Go library used by the generator. The
+must match the exact Go library used by the generator. Bazel compiles each
+release snapshot before packaging it. The
 [packager](go/com/example/tool/gomodulepublisher) takes runtime pins and the Go
 version from the root `go.mod`. Each ZIP contains only that package's generated
 sources and its own `go.mod`. Add top-level exports to the
@@ -217,17 +250,19 @@ sources and its own `go.mod`. Add top-level exports to the
 transitive releases in the local proxy.
 
 The publisher writes `@v/list`, `.info`, `.mod` and `.zip` files under the ignored
-`out/go-proxy/` directory. Identical releases can be published again. If the
-archive or manifest changes, bump the version and update dependent releases
+`out/go-proxy/` directory. It checks all releases for version conflicts under
+one lock before installing any files. Identical releases can be published
+again. If the archive or manifest changes, bump the version and update dependent releases
 and consumer checksums. Commit the consumer manifests and sums. Keep generated
 sources, archives and proxy data out of Git.
 
 ### Verify independent Go consumers
 
-`--verify` uses Bazel's Go SDK to download the pinned public runtimes to a
-temporary cache. It then runs the [standalone modules](examples/go-consumer)
-outside the checkout with a fresh module cache, `GOWORK=off`, no replacements
-and only file proxies. It verifies module checksums, round-trips a nested
+`bazel test //:go_consumer_tests` uses Bazel's Go SDK to seed an empty test
+cache with only the pinned public runtimes. It then runs the
+[standalone modules](examples/go-consumer) outside the checkout with
+`GOWORK=off`, no replacements and only the staged file proxy. It verifies
+module checksums, round-trips a nested
 message without gRPC, and exercises unary, server-streaming, client-streaming
 and bidirectional calls over loopback.
 
@@ -282,6 +317,7 @@ check if they reuse descriptor names across major versions.
 | gRPC Java | 1.86.0 for the compiler plugin, runtime, and Netty transport |
 | gRPC Go | `google.golang.org/grpc` v1.86.0 with `protoc-gen-go-grpc` v1.6.2 |
 | Maven resolution | `rules_jvm_external` 7.3 with `maven_install.json` |
+| Independent Maven tests | Apache Maven 3.10.3 pinned by SHA-512 in `MODULE.bazel` |
 | Go module resolution | Gazelle 0.55.0, with hand-maintained BUILD files |
 | Go module packaging | `golang.org/x/mod` v0.44.0 for manifests, versions and ZIPs |
 | Bazel formatting | `buildifier_prebuilt` 10.3.0.2 |

@@ -36,6 +36,26 @@ maven.install(
 )
 use_repo(maven, "maven", "unpinned_maven")
 
+# The independent consumer needs the Maven CLI and its own dependency resolver.
+http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
+
+http_archive(
+    name = "apache_maven",
+    build_file_content = """
+exports_files(["bin/mvn"])
+
+filegroup(
+    name = "distribution",
+    srcs = glob(["bin/**", "boot/**", "conf/**", "lib/**"]),
+    visibility = ["//visibility:public"],
+)
+""",
+    dev_dependency = True,
+    integrity = "sha512-fT3yrPtP0qbg4r0ZUJ4zZITMfCBebCa9ukz1ZWplE+5k2X6N4DUOtIS46QXJtLAFi5oUCGKT/teIWZtZOjwW/w==",
+    strip_prefix = "apache-maven-3.10.3",
+    urls = ["https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.10.3/apache-maven-3.10.3-bin.tar.gz"],
+)
+
 go_sdk = use_extension("@rules_go//go:extensions.bzl", "go_sdk")
 go_sdk.from_file(go_mod = "//:go.mod")
 

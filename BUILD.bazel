@@ -2,6 +2,68 @@ load("//tools/bazelbuild:rules_buildifier.bzl", "buildifier")
 
 exports_files(["go.mod"])
 
+exports_files(
+    ["go.sum"],
+    visibility = ["//protobuf/com/example/playground:__pkg__"],
+)
+
+alias(
+    name = "maven_artifacts",
+    actual = "//protobuf/com/example/playground:maven_artifacts",
+)
+
+alias(
+    name = "go_modules",
+    actual = "//protobuf/com/example/playground:go_modules",
+)
+
+filegroup(
+    name = "artifacts",
+    srcs = [
+        ":go_modules",
+        ":maven_artifacts",
+    ],
+)
+
+test_suite(
+    name = "maven_consumer_tests",
+    tests = [
+        "//javatests/com/example/playground/helloworld:maven_artifacts_test",
+        "//protobuf/com/example/playground:maven_consumer_test",
+    ],
+)
+
+test_suite(
+    name = "go_consumer_tests",
+    tests = [
+        "//go/com/example/tool/gomodulepublisher:gomodulepublisher_test",
+        "//protobuf/com/example/playground:go_consumer_test",
+    ],
+)
+
+test_suite(
+    name = "artifact_tests",
+    tests = [
+        ":go_consumer_tests",
+        ":maven_consumer_tests",
+    ],
+)
+
+alias(
+    name = "publish_go_local",
+    actual = "//protobuf/com/example/playground:publish_go_local",
+)
+
+alias(
+    name = "publish_maven_local",
+    actual = "//protobuf/com/example/playground:publish_maven_local",
+)
+
+alias(
+    name = "publish_local",
+    actual = "//protobuf/com/example/playground:publish_local",
+)
+
 buildifier(
     name = "format",
     exclude_patterns = [

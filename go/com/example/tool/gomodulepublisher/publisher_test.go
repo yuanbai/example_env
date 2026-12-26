@@ -117,6 +117,13 @@ func TestInvalidInput(t *testing.T) {
 	expectError(t, checkMajors([]string{p.id.Path, p.id.Path + "/v2"}), "incompatible schema majors")
 }
 
+func TestProxyURL(t *testing.T) {
+	got := proxyURL("/tmp/a b/%#?,|/go-proxy")
+	if want := "file:///tmp/a%20b/%25%23%3F%2C%7C/go-proxy"; got != want {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+}
+
 func TestImmutableLocalProxy(t *testing.T) {
 	repo := t.TempDir()
 	src := write(t, filepath.Join(t.TempDir(), "a.pb.go"), "package apb")
@@ -145,5 +152,31 @@ func TestImmutableLocalProxy(t *testing.T) {
 	expectError(t, publish(repo, []string{build(t, changed, src)}), "immutable release differs")
 	if contents(t, base+".zip") != contents(t, filepath.Join(p.out, p.id.Version+".zip")) {
 		t.Fatal("original release was overwritten")
+	}
+}
+
+func TestBatchConflictLeavesProxyUnchanged(t *testing.T) {
+	repo := t.TempDir()
+	src := write(t, filepath.Join(t.TempDir(), "a.pb.go"), "package apb")
+	original := options(t, "apb", "v1.0.0")
+	if err := publish(repo, []string{build(t, original, src)}); err != nil {
+		t.Fatal(err)
+	}
+
+	// The first candidate is valid, but the second reuses an immutable version.
+	write(t, src, "package apb\nconst Added = 1")
+	next := options(t, "apb", "v1.1.0")
+	conflict := options(t, "apb", original.id.Version)
+	batch := []string{build(t, next, src), build(t, conflict, src)}
+	expectError(t, publish(repo, batch), "immutable release differs")
+
+	dir := filepath.Join(repo, original.id.Path, "@v")
+	if got := contents(t, filepath.Join(dir, "list")); got != "v1.0.0\n" {
+		t.Fatalf("failed batch changed version list: %q", got)
+	}
+	for _, suffix := range []string{".mod", ".zip", ".info"} {
+		if _, err := os.Stat(filepath.Join(dir, next.id.Version+suffix)); !os.IsNotExist(err) {
+			t.Fatalf("expected no %s file for rejected batch, got %v", suffix, err)
+		}
 	}
 }
